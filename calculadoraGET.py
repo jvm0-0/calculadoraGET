@@ -144,7 +144,7 @@ if st.button("Calcular minhas calorias", type="primary"):
             <div class="linha"><span>Taxa Metabólica Basal (TMB)</span><span class="valor">{round(tmb)} kcal/dia</span></div>
             <div class="linha"><span>Gasto Energético Total (GET)</span><span class="valor">{round(get)} kcal/dia</span></div>
             <div class="titulo-lista">Estimativa de consumo diário por objetivo</div>
-            <div class="linha"><span>Emagrecer (déficit calórico)</span><span class="valor">{round(get - 400)} kcal/dia</span></div>
+            <div class="linha"><span>Emagrecer (déficit calórico)</span><span class="valor">{round(get - 300)} kcal/dia</span></div>
             <div class="linha"><span>Manter o peso atual</span><span class="valor">{round(get)} kcal/dia</span></div>
             <div class="linha"><span>Ganhar massa (superávit calórico)</span><span class="valor">{round(get + 300)} kcal/dia</span></div>
         </div>
