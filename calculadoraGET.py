@@ -1,10 +1,9 @@
 import streamlit as st
-from datetime import datetime
-import os
-import pandas as pd
+from datetime import datetime, timezone, timedelta
 
 st.set_page_config(page_title="Calculadora TMB e GET")
 
+# css
 st.markdown("""
 <style>
 .block-container {
@@ -47,12 +46,17 @@ div.stButton > button:hover {
 .resultado {
     border: 1px solid rgba(128, 128, 128, 0.45);
     border-radius: 4px;
-    padding: 6px 24px 10px 24px;
+    padding: 6px 24px 14px 24px;
     margin: 28px 0;
 }
 .resultado h3 {
     font-family: Georgia, serif;
-    margin: 16px 0 8px 0;
+    margin: 16px 0 4px 0;
+}
+.resultado .data-calculo {
+    font-size: 0.8rem;
+    opacity: 0.65;
+    margin-bottom: 12px;
 }
 .resultado .linha {
     display: flex;
@@ -85,6 +89,7 @@ div.stButton > button:hover {
 </style>
 """, unsafe_allow_html=True)
 
+# cabecalho
 st.markdown("""
 <div class="topo-app">
     <h1>Calculadora de Gasto Calórico</h1>
@@ -93,12 +98,12 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 with st.expander("Como funciona o cálculo? (Entenda TMB e GET)"):
-    st.write("**TMB (Taxa Metabólica Basal):** Quantidade mínima de calorias que o corpo gasta em repouso para manter funções vitais.")
-    st.write("**GET (Gasto Energético Total):** Estimativa do gasto calórico total no dia, somando a TMB trabalho e exercícios.")
+    st.write("**TMB (Taxa Metabólica Basal):** É o mínimo de calorias que seu corpo gasta em repouso só para manter as funções básicas funcionando.")
+    st.write("**GET (Gasto Energético Total):** É o total estimado de calorias que você gasta no dia inteiro, juntando a TMB com sua rotina e treinos.")
     st.write("**Fórmula utilizada:** Equação de Mifflin-St Jeor.")
-    st.write("**Aviso:** Ferramenta apenas informativa, não substitui acompanhamento com nutricionista ou médico.")
+    st.write("**Aviso:** Os valores são apenas uma estimativa inicial e não substituem o acompanhamento de um nutricionista.")
 
-# entradas do formulario
+# dados do usuario
 nome = st.text_input("Seu nome", placeholder="Digite seu nome...")
 sexo = st.selectbox("Sexo biológico", ["Masculino", "Feminino"])
 idade = st.number_input("Idade (anos)", min_value=12, max_value=100, value=25)
@@ -115,13 +120,11 @@ atividade = st.selectbox(
     ]
 )
 
+# calculo da TMB e do GET
 if st.button("Calcular minhas calorias", type="primary"):
     if nome.strip() == "":
         st.warning("Por favor, digite seu nome antes de calcular.")
     else:
-        nome_limpo = nome.strip().replace(";", " ")
-
-        # calculo TMB (Mifflin-St Jeor)
         if sexo == "Masculino":
             tmb = (10 * peso) + (6.25 * altura) - (5 * idade) + 5
         else:
@@ -138,36 +141,22 @@ if st.button("Calcular minhas calorias", type="primary"):
 
         get = tmb * fator
 
+        # pega data e hora no fuso de Brasilia
+        fuso_br = timezone(timedelta(hours=-3))
+        data_hora = datetime.now(fuso_br).strftime("%d/%m/%Y às %H:%M")
+
         st.markdown(f"""
         <div class="resultado">
-            <h3>Resultado de {nome_limpo}</h3>
+            <h3>Resultado de {nome.strip()}</h3>
+            <div class="data-calculo">Calculado em {data_hora}</div>
             <div class="linha"><span>Taxa Metabólica Basal (TMB)</span><span class="valor">{round(tmb)} kcal/dia</span></div>
             <div class="linha"><span>Gasto Energético Total (GET)</span><span class="valor">{round(get)} kcal/dia</span></div>
             <div class="titulo-lista">Estimativa de consumo diário por objetivo</div>
-            <div class="linha"><span>Emagrecer (déficit calórico)</span><span class="valor">{round(get - 300)} kcal/dia</span></div>
+            <div class="linha"><span>Emagrecer (déficit calórico)</span><span class="valor">{round(get - 400)} kcal/dia</span></div>
             <div class="linha"><span>Manter o peso atual</span><span class="valor">{round(get)} kcal/dia</span></div>
             <div class="linha"><span>Ganhar massa (superávit calórico)</span><span class="valor">{round(get + 300)} kcal/dia</span></div>
         </div>
         """, unsafe_allow_html=True)
-
-        # registra o acesso no csv
-        data_hora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
-        linha = f"{nome_limpo};{data_hora};{round(tmb)};{round(get)}\n"
-
-        with open("acessos.csv", "a", encoding="utf-8") as arquivo:
-            arquivo.write(linha)
-
-        st.success("Cálculo salvo no histórico abaixo!")
-
-st.write("---")
-st.subheader("Histórico de acessos")
-
-if os.path.exists("acessos.csv"):
-    colunas = ["Nome", "Data e hora", "TMB (kcal)", "GET (kcal)"]
-    tabela = pd.read_csv("acessos.csv", sep=";", header=None, names=colunas)
-    st.dataframe(tabela, use_container_width=True)
-else:
-    st.info("Nenhum cálculo realizado ainda.")
 
 st.markdown("""
 <div class="rodape">
